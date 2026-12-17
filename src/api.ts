@@ -37,6 +37,8 @@ export async function searchKnowledgeBase(query: string): Promise<RetrievedSourc
   return data.results;
 }
 
+const sealedTokens = new Map<string, string>();
+
 export async function fetchTicketQueue(
   viewer: ViewerContext
 ): Promise<TicketPredictionPublic[]> {
@@ -54,13 +56,22 @@ export async function fetchTicketForViewer(
   ticketId: string,
   viewer: ViewerContext
 ): Promise<TicketPredictionPublic> {
-  const params = new URLSearchParams({
-    role: viewer.role,
-    user: viewer.user,
+  const sealed = sealedTokens.get(ticketId);
+  const res = await fetch('/api/tickets/view', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ticket_id: ticketId,
+      sealed_token: sealed,
+      role: viewer.role,
+      user: viewer.user,
+    }),
   });
-  const res = await fetch(`/api/tickets/${encodeURIComponent(ticketId)}?${params.toString()}`);
   if (!res.ok) throw new Error('Failed to load ticket');
   const data = await res.json();
+  if (data.sealed_token) {
+    sealedTokens.set(ticketId, data.sealed_token);
+  }
   return data.ticket;
 }
 
@@ -87,6 +98,9 @@ export async function analyzeTicketRequest(payload: {
   if (!res.ok) {
     throw new Error(data.error || 'Ticket analysis failed');
   }
+  if (data.sealed_token && data.ticket?.ticket_id) {
+    sealedTokens.set(data.ticket.ticket_id, data.sealed_token);
+  }
   return data.ticket;
 }
 
@@ -100,6 +114,7 @@ export async function assignTicketDeveloper(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       assigned_to: assignedTo,
+      sealed_token: sealedTokens.get(ticketId),
       role: viewer.role,
       user: viewer.user,
     }),
@@ -107,6 +122,9 @@ export async function assignTicketDeveloper(
   const data = await res.json();
   if (!res.ok) {
     throw new Error(data.error || 'Failed to update assignment');
+  }
+  if (data.sealed_token) {
+    sealedTokens.set(ticketId, data.sealed_token);
   }
   return data.ticket;
 }

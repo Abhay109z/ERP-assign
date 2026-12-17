@@ -95,7 +95,16 @@ export default function App() {
     async (nextViewer: ViewerContext, keepSelectedId?: string) => {
       try {
         const list = await fetchTicketQueue(nextViewer);
-        setTickets(list);
+        if (list.length > 0) {
+          setTickets(list);
+        } else if (tickets.length > 0) {
+          const refreshed = await Promise.all(
+            tickets.map((t) =>
+              fetchTicketForViewer(t.ticket_id, nextViewer).catch(() => t)
+            )
+          );
+          setTickets(refreshed);
+        }
         if (keepSelectedId) {
           const updatedSelected = await fetchTicketForViewer(
             keepSelectedId,
@@ -107,7 +116,7 @@ export default function App() {
         // Ignore if ticket not found
       }
     },
-    []
+    [tickets]
   );
 
   const handleViewerChange = async (idx: number) => {

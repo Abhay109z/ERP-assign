@@ -1,11 +1,21 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { ErpModule, PastTicket, PracticeTicket, RetrievedSource } from './types.ts';
 
-const ROOT_DIR = process.cwd();
-const MODULES_DIR = path.join(ROOT_DIR, 'data', 'modules');
-const PAST_TICKETS_PATH = path.join(ROOT_DIR, 'data', 'tickets', 'past_tickets.json');
-const PRACTICE_TICKETS_PATH = path.join(ROOT_DIR, 'data', 'tickets', 'practice_tickets.json');
+function resolveDataDir(): string {
+  const cwdData = path.join(process.cwd(), 'data');
+  if (fs.existsSync(cwdData)) {
+    return cwdData;
+  }
+  const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+  return path.resolve(moduleDir, '..', 'data');
+}
+
+const DATA_DIR = resolveDataDir();
+const MODULES_DIR = path.join(DATA_DIR, 'modules');
+const PAST_TICKETS_PATH = path.join(DATA_DIR, 'tickets', 'past_tickets.json');
+const PRACTICE_TICKETS_PATH = path.join(DATA_DIR, 'tickets', 'practice_tickets.json');
 
 export interface ModuleNoteDoc {
   source_id: string;

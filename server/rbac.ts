@@ -1,8 +1,49 @@
+import crypto from 'node:crypto';
 import type {
   TicketPredictionInternal,
   TicketPredictionPublic,
   ViewerContext,
 } from './types.ts';
+
+const EPHEMERAL_FALLBACK_SECRET = crypto.randomBytes(32);
+
+function getSealingKey(): Buffer {
+  const seed = process.env.SESSION_SECRET || process.env.GEMINI_API_KEY;
+  if (seed && seed.length > 0) {
+    return crypto
+      .createHmac('sha256', seed)
+      .update('meridian-erp-sealed-ticket-v1')
+      .digest();
+  }
+  return EPHEMERAL_FALLBACK_SECRET;
+}
+
+export function sealPrediction(prediction: TicketPredictionInternal): string {
+  const key = getSealingKey();
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const plaintext = Buffer.from(JSON.stringify(prediction), 'utf-8');
+  const encrypted = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return Buffer.concat([iv, tag, encrypted]).toString('base64url');
+}
+
+export function unsealPrediction(token: string): TicketPredictionInternal | null {
+  try {
+    const buf = Buffer.from(token, 'base64url');
+    if (buf.length < 29) return null;
+    const iv = buf.subarray(0, 12);
+    const tag = buf.subarray(12, 28);
+    const encrypted = buf.subarray(28);
+    const key = getSealingKey();
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(tag);
+    const decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]);
+    return JSON.parse(decrypted.toString('utf-8')) as TicketPredictionInternal;
+  } catch {
+    return null;
+  }
+}
 
 const TECHNICAL_LEAK_PATTERNS: RegExp[] = [
   /SELECT\s+.+\s+FROM\s+/gi,
