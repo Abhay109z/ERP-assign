@@ -1,0 +1,6 @@
+{
+  "name": "Meridian ERP Support Assistant",
+  "description": "AI-powered ERP support ticket triage, grounded knowledge base retrieval, role-based access control, and evaluation workbench.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

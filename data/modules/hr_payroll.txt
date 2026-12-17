@@ -1,0 +1,16 @@
+MODULE: hr_payroll (Employee Master, Leave & Attendance, Timesheets, Payroll Run, Statutory Deductions)
+
+1. Main Flows:
+- Hire-to-Retire: Candidate Offer -> Employee Onboarding -> Assign Compensation & Tax Profile -> Shift & Leave Policy -> Payroll Cycle -> Payslip Dispatch.
+- Monthly Payroll Run: Lock Attendance & Overtime -> Calculate Gross -> Apply Statutory Tax/PF/Social Deductions -> Approve Payroll -> Generate Bank ACH/NEFT File.
+
+2. Common Support / Configuration Issues (No Developer Needed):
+- Employee cannot apply for annual leave ("Zero Balance"): HR Admin must run "Carry-Forward & Accrual Sync" for the new leave year under HR > Leave Policies.
+- Incorrect overtime hours on timesheet: Verify Shift Schedule grace period and Holiday Calendar assignment on employee's department.
+- New employee missing from monthly payroll batch: Confirm Employee Status is "Active" (not "Probation Draft") and Bank Account IBAN/Routing is populated before payroll cutoff.
+- Payslip PDF shows old home address: Employee updates profile in Self-Service Portal; payslips regenerate on next draft calculation.
+
+3. Known Technical / Developer Escalations (Private Technical Fix Required):
+- Statutory Tax Bracket Calculation Off After Mid-Year Law Change: Hardcoded tax slab version in payroll_calc_v2 service requires developer hotfix deployment and retroactive adjustment run.
+- Bank NACHA / SEPA Export File Encoding Error: Trailing CRLF or non-ASCII character in employee name breaks bank portal parser; requires developer sanitizer patch.
+- Payroll Lock Exception ("Concurrent Run Detected"): Stale distributed lock key in Redis after aborted payroll preview requires developer/admin key cleanup and guard patch.

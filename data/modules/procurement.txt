@@ -1,0 +1,16 @@
+MODULE: procurement (Purchase Requisitions, RFQs, Purchase Orders, 3-Way Match, Vendor Bills)
+
+1. Main Flows:
+- Procure-to-Pay: Purchase Requisition -> Manager Approval -> RFQ/Vendor Selection -> Purchase Order -> Goods Receipt -> 3-Way Match (PO vs GRN vs Vendor Bill) -> AP Payment.
+- Vendor Onboarding: Submit Tax ID & Bank Details -> Compliance Review -> Activate Vendor Master.
+
+2. Common Support / Configuration Issues (No Developer Needed):
+- 3-Way Match fails with "Quantity Variance": Vendor billed for ordered qty instead of received qty (short shipment). Adjust Vendor Bill to match GRN or log partial receipt first.
+- Purchase Requisition stuck in "Pending Approval" after approver left company: Procurement Admin reassigns approval delegate under Workflow > Approval Matrix > Substitute Approvers.
+- Vendor missing from PO dropdown: Vendor status is still "Pending Compliance" or company-code scope is not mapped to the buyer's legal entity.
+- Cannot close completed PO with 0.02 residual amount: Run "Close Short / Finalize PO" action with tolerance reason code.
+
+3. Known Technical / Developer Escalations (Private Technical Fix Required):
+- EDI 850 Purchase Order Outbound Failure: SFTP key rotation or XML schema parser crash on special UTF-8 vendor names requires developer parser patch.
+- Stuck Approval Workflow State Machine: Corrupted workflow_instance_id pointer after parallel approver race condition requires developer DB state repair.
+- Duplicate Vendor Bill Posted via OCR Ingestion: OCR webhook retry creates duplicate draft AP bill without checksum guard; requires developer deduplication patch.

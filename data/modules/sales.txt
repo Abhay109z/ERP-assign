@@ -1,0 +1,17 @@
+MODULE: sales (Quotes, Sales Orders, Pricing Tiers, Discounts, Invoicing, Returns/RMA)
+
+1. Main Flows:
+- Quote to Cash: Sales Quote -> Customer Approval -> Sales Order (Reserve Stock) -> Delivery Note -> Sales Invoice.
+- Price List & Discount Engine: Base Price -> Customer Group Tier -> Volume Promo -> Manual Override (requires manager PIN if >15%).
+- RMA / Credit Note: Return Request -> Warehouse Inspection -> Restock or Scrap -> Issue Credit Memo.
+
+2. Common Support / Configuration Issues (No Developer Needed):
+- Wrong unit price pulled on Sales Order: Check effective date range on Customer Price List and verify currency matches Customer Master.
+- Cannot convert Quote to Sales Order ("Credit Limit Exceeded"): Client Finance/Credit Controller must review AR Aging and either record customer payment or raise credit limit in Customer Master.
+- Discount field greyed out for sales rep: Expected behavior when "Lock Promotional Pricing" is enabled on the Sales Channel; Sales Manager can grant override role.
+- Missing customer email on automated invoice dispatch: Update Billing Contact email under Customer > Contacts and check "Primary Billing" flag.
+
+3. Known Technical / Developer Escalations (Private Technical Fix Required):
+- PDF Invoice Generator Timeout (504 Gateway Timeout): Large orders (>400 line items) trigger synchronous Puppeteer memory exhaustion; requires developer async job queue fix.
+- Tax Engine Microservice Connection Refused: TLS certificate expiry or port mismatch between Sales API and external tax connector requires developer/infra patch.
+- Duplicate Sales Order Created on Checkout Retry: Missing client-side + server-side idempotency token check in order submission handler; requires developer hotfix.

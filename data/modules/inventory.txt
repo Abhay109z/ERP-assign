@@ -1,0 +1,17 @@
+MODULE: inventory (Stock Ledger, Warehouses, Bin Transfers, Cycle Counts, Lot/Serial Tracking)
+
+1. Main Flows:
+- Goods Receipt Note (GRN): Receive against PO -> Inspect QC -> Putaway to Warehouse Bin -> Increment Stock On-Hand.
+- Inter-Warehouse Stock Transfer: Create Transfer Request -> Pick & Ship (In-Transit) -> Receive at Destination -> Update Valuation.
+- Cycle Count & Stock Adjustment: Freeze Bin -> Count Physical Qty -> Approve Variance -> Post Adjustment to Inventory & GL.
+
+2. Common Support / Configuration Issues (No Developer Needed):
+- "Insufficient stock in bin" when stock shows available: Stock is reserved against an open Sales Order or unposted Pick List. Check Inventory > Reservations to release stale allocations.
+- Barcode scanner reads SKU with extra prefix/newline: Configure scanner suffix to CR/LF and enable "Strip Leading Zeroes" in Warehouse Terminal Settings.
+- User cannot approve stock write-off above $500: Route to Warehouse Manager or update approval threshold in Inventory > Approval Rules.
+- Negative stock blocked on item: Confirm "Allow Negative Stock" policy in Item Master > Valuation Settings (recommended OFF unless temporary consignment).
+
+3. Known Technical / Developer Escalations (Private Technical Fix Required):
+- Deadlock during simultaneous pick-pack confirmations: Concurrent transactions updating inv_bin_balances without sorted lock order cause SQL 1213 deadlock; requires developer code patch.
+- Orphaned Stock Valuation Layer (FIFO/AVCO mismatch): Corrupted cost layer sequence when backdated GRN runs during month-end; requires developer SQL recalculation script.
+- WMS Handheld Sync Service 502 Error: Redis queue overflow on /api/wms/sync endpoint requires backend worker memory increase and restart by DevOps/developer.

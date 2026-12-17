@@ -1,0 +1,17 @@
+MODULE: finance (General Ledger, Accounts Payable, Accounts Receivable, Period Close, Tax)
+
+1. Main Flows:
+- Journal Entry Posting: Draft -> Validate Balancing (Debit == Credit) -> Check Open Accounting Period -> Post to GL_ENTRIES.
+- Month-End Close: Lock Subledgers (AP/AR/Inventory) -> Run FX Revaluation -> Generate Trial Balance -> Close Fiscal Period.
+- Customer Invoice & Payment Matching: Sales Invoice -> AR Posting -> Bank Reconciliation -> Auto-Match Receipt.
+
+2. Common Support / Configuration Issues (No Developer Needed):
+- "Posting period is closed" error: Ask client Finance Admin to open Finance > Setup > Fiscal Periods and temporarily unlock the target month, or post with next open period date.
+- "Unbalanced journal entry" / rounding off by 0.01: Check multi-currency decimal precision in Currency Settings; enable Auto-Rounding Tolerance (max 0.05) on company ledger.
+- Wrong GST/VAT tax code applied on AR invoice: Update Customer Tax Group mapping in Finance > Tax Rules and reissue credit note + revised invoice.
+- User lacks "Post Journal" permission: Functional Admin assigns role FIN_GL_POSTER under Administration > Role Matrix.
+
+3. Known Technical / Developer Escalations (Private Technical Fix Required):
+- GL Batch Lock / Hung Period Close: When gl_posting_batches status stays stuck in 'PROCESSING' after worker crash, requires DB DBA/developer to inspect lock table and clear orphaned batch row after verifying GL balance checksum.
+- Duplicate AR Payment Allocation Race: Concurrent webhook calls from payment gateway can create double allocation rows in ar_allocations; requires developer patch with idempotency key constraint.
+- Trial Balance Discrepancy on Multi-Entity Consolidation: Missing index or stale materialized view mv_consolidated_tb requires developer script refresh and schema patch.
